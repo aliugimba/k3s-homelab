@@ -1,0 +1,37 @@
+# Ingress demo for the docs/05-loadbalancing-ingress.md.
+# k3s ships Traefik as the default ingress controller, so this works
+# out of the box on k3s. Hostnames use sslip.io wildcard DNS:
+# student.<node-ip>.sslip.io resolves to <node-ip> with no DNS setup.
+# Replace 127.0.0.1 below with your node/VPS IP (or a real domain).
+# Test: curl -H "Host: student.127.0.0.1.sslip.io" http://<node-ip>/
+#   or open http://student.<node-ip>.sslip.io/ in a browser.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: practice-ingress
+  namespace: practice
+  labels:
+    app: practice-ingress
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: student.127.0.0.1.sslip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: student-os
+                port:
+                  number: 80
+    - host: whoami.127.0.0.1.sslip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami-lb
+                port:
+                  number: 8080

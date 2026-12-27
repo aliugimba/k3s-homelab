@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: student-os-config
+  namespace: practice
+  labels:
+    app: student-os
+data:
+  APP_NAME: "Student OS"
+  APP_ENV: "practice"
+  COURSE_FOCUS: "example-course-1, example-course-2"
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><meta charset="utf-8"><title>Student OS — Kubernetes practice</title></head>
+    <body>
+      <h1>Student OS</h1>
+      <p>Served by nginx in Kubernetes, page content from a ConfigMap.</p>
+      <p>Study Planner &middot; Pomodoro &middot; GPA Calculator &middot; Scholarship Tracker</p>
+    </body>
+    </html>

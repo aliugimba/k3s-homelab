@@ -1,0 +1,16 @@
+# kubeconfig and cluster credentials — never commit
+kubeconfig
+*.kubeconfig
+.kube/
+
+# k3s node tokens / secrets
+*node-token*
+*.token
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,87 @@
+# Student-OS-style static app: same shape as deploying the real
+# a student-os site (static HTML/CSS/JS) behind nginx.
+# Here the page comes from the ConfigMap (02) so no image build is
+# needed; in production you would bake the site into an image:
+#   FROM nginx:alpine / COPY . /usr/share/nginx/html
+# then push it and reference that image below.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: student-os
+  namespace: practice
+  labels:
+    app: student-os
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: student-os
+  template:
+    metadata:
+      labels:
+        app: student-os
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          env:
+            - name: APP_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: student-os-config
+                  key: APP_NAME
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: student-os-config
+                  key: APP_ENV
+            - name: COURSE_FOCUS
+              valueFrom:
+                configMapKeyRef:
+                  name: student-os-config
+                  key: COURSE_FOCUS
+          volumeMounts:
+            - name: site
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: site
+          configMap:
+            name: student-os-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: student-os
+  namespace: practice
+  labels:
+    app: student-os
+spec:
+  type: ClusterIP
+  selector:
+    app: student-os
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

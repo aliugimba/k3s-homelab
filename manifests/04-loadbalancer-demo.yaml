@@ -1,0 +1,76 @@
+# Load-balancing demo for the docs/05-loadbalancing-ingress.md.
+# whoami echoes the hostname of the pod that answered, so repeated
+# curls show requests landing on different pods behind one Service.
+# On k3s, type LoadBalancer is satisfied by the built-in ServiceLB
+# (Klipper) - it binds the port on the node itself. On kind/cloud it
+# behaves differently (kind: stays <pending> without MetalLB/cloud LB).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: practice
+  labels:
+    app: whoami
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami-lb
+  namespace: practice
+  labels:
+    app: whoami
+spec:
+  type: LoadBalancer
+  selector:
+    app: whoami
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 80
+---
+# Same pods, NodePort flavor (docs/04-first-app-nodeport.md): reachable at <node-ip>:30080
+# on every node, no load balancer needed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami-nodeport
+  namespace: practice
+  labels:
+    app: whoami
+spec:
+  type: NodePort
+  selector:
+    app: whoami
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30080
